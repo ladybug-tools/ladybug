@@ -30,12 +30,13 @@ def test_enthalpy_from_db_hr():
     assert enthalpy_from_db_hr(20, 0) == pytest.approx(20.12, rel=1e-3)
     assert enthalpy_from_db_hr(20, 0.00726) == pytest.approx(38.547332, rel=1e-3)
     assert enthalpy_from_db_hr(20, 0.01469) == pytest.approx(57.406158, rel=1e-3)
-    assert enthalpy_from_db_hr(-20, 0) == pytest.approx(0, rel=1e-3)
-    assert enthalpy_from_db_hr(-20, 0.00031738) == pytest.approx(0, rel=1e-3)
-    assert enthalpy_from_db_hr(-20, 0.000635) == pytest.approx(0, rel=1e-3)
+    assert enthalpy_from_db_hr(-20, 0) == pytest.approx(-20.12, rel=1e-3)
+    assert enthalpy_from_db_hr(-20, 0.00031738) == pytest.approx(-19.338039156, rel=1e-3)
+    assert enthalpy_from_db_hr(-20, 0.000635) == pytest.approx(-18.555487, rel=1e-3)
     assert enthalpy_from_db_hr(-20, 0, -273.15) == pytest.approx(254.66889, rel=1e-3)
     assert enthalpy_from_db_hr(-20, 0.00031738, -273.15) == pytest.approx(255.6121, rel=1e-3)
     assert enthalpy_from_db_hr(-20, 0.000635, -273.15) == pytest.approx(256.556, rel=1e-3)
+    assert enthalpy_from_db_hr(-273.15, 0.000635, -273.15) >= 0
 
 
 def test_dew_point_from_db_rh():
