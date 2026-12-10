@@ -84,7 +84,7 @@ def enthalpy_from_db_hr(db_temp, humid_ratio, reference_temp=0):
     """
     correct_temp = db_temp - reference_temp
     enthalpy = 1.006 * correct_temp + humid_ratio * (2501. + 1.86 * correct_temp)
-    return enthalpy if enthalpy >= 0 else 0
+    return enthalpy
 
 
 def dew_point_from_db_rh(db_temp, rel_humid):
