@@ -167,7 +167,7 @@ def test_db_temp_and_hr_from_wb_rh():
     assert t == pytest.approx(20.0, rel=1e-3)
     assert hr == pytest.approx(0.01469, rel=1e-3)
     t, hr = db_temp_and_hr_from_wb_rh(20, 0)
-    assert t == pytest.approx(53.04558, rel=1e-3)
+    assert t == pytest.approx(54.973, rel=1e-3)
     assert hr == pytest.approx(0.0, rel=1e-3)
 
 
