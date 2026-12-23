@@ -397,14 +397,25 @@ def db_temp_and_hr_from_wb_rh(wb_temp, rel_humid, b_press=101325):
         -   Dry bulb temperature (C).
 
         -   Humidity ratio (kg water/kg air).
-
-    Note:
-        [1] ASHRAE Handbook - Fundamentals (2017)
     """
-    hr = humid_ratio_from_db_rh(wb_temp, rel_humid, b_press)
-    hr_sat = humid_ratio_from_db_rh(wb_temp, 100, b_press)
-    db_temp = (((hr_sat - hr) * 2260000) / 1005) + wb_temp
-    return db_temp, hr
+    if rel_humid >= 100.0:
+        return wb_temp, humid_ratio_from_db_rh(wb_temp, rel_humid, b_press)
+    gamma = 0.00066 * b_press
+    es_tw = saturated_vapor_pressure(wb_temp + 273.15)
+    low, high = wb_temp, wb_temp + 150.0  # 150 dC is the search range
+    while (high - low) > 0.1:  # 0.1 is degree C tolerance
+        mid = (low + high) / 2.0
+        val = (
+            (rel_humid / 100.0) * saturated_vapor_pressure(mid + 273.15)
+            - es_tw
+            + gamma * (mid - wb_temp)
+        )
+        if val < 0:
+            low = mid
+        else:
+            high = mid
+    db_temp = (low + high) / 2.0
+    return db_temp, humid_ratio_from_db_rh(db_temp, rel_humid, b_press)
 
 
 def dew_point_from_db_rh_fast(db_temp, rel_humid):
