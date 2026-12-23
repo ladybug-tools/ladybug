@@ -37,7 +37,7 @@ jobs:
       - name: set up Python
         uses: actions/setup-python@v2
         with:
-          python-version: '3.12'
+          python-version: '3.13'
       - name: set up node  # we need node for for semantic release
         uses: actions/setup-node@v4
         with:
@@ -62,10 +62,27 @@ jobs:
           PYPI_USERNAME: ${{ secrets.PYPI_USERNAME }}
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      - name: sleep for 10 minutes for PyPI update
+      - name: wait for PyPI package to be available
         if: contains(steps.new_release.outputs.tag, '.')
-        run: sleep 600s
+        env:
+          VERSION: ${{ steps.new_release.outputs.tag }}
+          SLEEP_TIME: 60
+          MAX_ATTEMPTS: 10
         shell: bash
+        run: |
+          VERSION=$(echo "$VERSION" | xargs)
+          VERSION="${VERSION#v}"
+          for i in $(seq 1 "$MAX_ATTEMPTS"); do
+            sleep "$SLEEP_TIME"
+            if python -m pip install --dry-run --ignore-installed --no-cache-dir "ladybug-core==${VERSION}" > /dev/null 2>&1; then
+              echo "ladybug-core ${VERSION} is available on PyPI."
+              sleep "$SLEEP_TIME"
+              exit 0
+            fi
+            echo "Attempt ${i}/${MAX_ATTEMPTS}: ladybug-core ${VERSION} is not yet available on PyPI."
+          done
+          echo "::error::ladybug-core ${VERSION} is still not available on PyPI after ${MAX_ATTEMPTS} attempts."
+          exit 1
       - name: Update ladybug-comfort
         if: contains(steps.new_release.outputs.tag, '.')
         env:
@@ -117,7 +134,7 @@ jobs:
       - name: set up Python
         uses: actions/setup-python@v2
         with:
-          python-version: '3.12'
+          python-version: '3.13'
       - name: install dependencies
         run: |
           pip install -U .
