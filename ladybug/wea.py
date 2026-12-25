@@ -213,11 +213,10 @@ class Wea(object):
 
         # interpret datetimes to create data collections with correct analysis periods
         continuous = True
-        st_dt = DateTime.from_array([dt_arr[0][0], dt_arr[0][1], int(dt_arr[0][2])])
-        end_dt = DateTime.from_array([dt_arr[-1][0], dt_arr[-1][1], int(dt_arr[-1][2])])
-        if st_dt.leap_year is not is_leap_year:
-            st_dt = DateTime(st_dt.month, st_dt.day, st_dt.hour, is_leap_year)
-            end_dt = DateTime(end_dt.month, end_dt.day, end_dt.hour, is_leap_year)
+        st_dt = DateTime(
+            dt_arr[0][0], dt_arr[0][1], int(dt_arr[0][2]), leap_year=is_leap_year)
+        end_dt = DateTime(
+            dt_arr[-1][0], dt_arr[-1][1], int(dt_arr[-1][2]), leap_year=is_leap_year)
         a_per = AnalysisPeriod.from_start_end_datetime(st_dt, end_dt, timestep)
         if a_per.st_hour != 0 or a_per.end_hour != 23:  # potential continuous time slice
             continuous = False
@@ -234,12 +233,14 @@ class Wea(object):
             dhi = HourlyContinuousCollection(dhi_head, dif_horiz_irr)
         else:
             if timestep == 1:
-                datetimes = [DateTime(d[0], d[1], int(d[2])) for d in dt_arr]
+                datetimes = [DateTime(d[0], d[1], int(d[2]), leap_year=is_leap_year)
+                             for d in dt_arr]
             else:
                 datetimes = []
                 for d in dt_arr:
-                    tim = Time.from_mod(int(d[2] * 60))
-                    datetimes.append(DateTime(d[0], d[1], tim.hour, tim.minute))
+                    tim = Time.from_mod(int(round(d[2] * 60)))
+                    datetimes.append(DateTime(
+                        d[0], d[1], tim.hour, tim.minute, is_leap_year))
             dni = HourlyDiscontinuousCollection(dni_head, dir_norm_irr, datetimes)
             dhi = HourlyDiscontinuousCollection(dhi_head, dif_horiz_irr, datetimes)
             dni = dni.validate_analysis_period()

@@ -429,3 +429,43 @@ def test_filter_by_sun_up():
     assert not wea.is_continuous
     assert len(wea) == 4427
     assert wea.datetimes[0].hour == 7
+
+
+@pytest.mark.parametrize('timestep', [1, 2])
+@pytest.mark.parametrize('period', [
+    (1, 1, 0, 12, 31, 23),  # annual
+    (2, 28, 0, 3, 1, 23),  # continuous, contains 29 February
+    (2, 29, 0, 3, 1, 23),  # continuous, starts on 29 February
+    (2, 28, 6, 3, 1, 18)  # discontinuous
+])
+def test_write_and_read_leap_year(tmp_path, timestep, period):
+    """Test that a wea file of a leap year is read as it was written."""
+    location = Location('Denver', '-', 'USA', 39.76, -104.86, -7.0, 1650)
+    count = 8784 * timestep
+    wea = Wea.from_annual_values(
+        location, [i % 900 for i in range(count)], [i % 300 for i in range(count)],
+        timestep, is_leap_year=True)
+    wea = wea.filter_by_analysis_period(AnalysisPeriod(*period, timestep=timestep,
+                                                       is_leap_year=True))
+    wea_file = wea.write(str(tmp_path / 'leap_year.wea'))
+
+    new_wea = Wea.from_file(wea_file, timestep, is_leap_year=True)
+    assert new_wea.is_leap_year
+    assert new_wea.is_continuous == (period[2] == 0)
+    assert new_wea.datetimes == wea.datetimes
+    assert new_wea.direct_normal_irradiance.values == \
+        wea.direct_normal_irradiance.values
+    assert new_wea.diffuse_horizontal_irradiance.values == \
+        wea.diffuse_horizontal_irradiance.values
+
+
+@pytest.mark.parametrize('timestep', [2, 3, 6, 12])
+def test_write_and_read_discontinuous_timestep(tmp_path, timestep):
+    """Test that the minutes are not truncated (eg. 0.333 hours to 19 minutes)."""
+    location = Location('Denver', '-', 'USA', 39.76, -104.86, -7.0, 1650)
+    count = 8760 * timestep
+    wea = Wea.from_annual_values(location, [1] * count, [1] * count, timestep)
+    wea = wea.filter_by_analysis_period(AnalysisPeriod(6, 21, 8, 6, 22, 17, timestep))
+    wea_file = wea.write(str(tmp_path / 'timestep.wea'))
+
+    assert Wea.from_file(wea_file, timestep).datetimes == wea.datetimes
