@@ -188,10 +188,17 @@ def test_wet_bulb_from_db_rh_fast():
     """Test the accuracy of the wet_bulb_from_db_rh_fast function."""
     assert wet_bulb_from_db_rh_fast(30, 0) == pytest.approx(10.871, rel=1e-3)
     assert wet_bulb_from_db_rh_fast(30, 50) == pytest.approx(22.144, rel=1e-3)
-    assert wet_bulb_from_db_rh_fast(30, 100) == pytest.approx(29.0, rel=1e-3)
-    assert wet_bulb_from_db_rh_fast(20, 0) == pytest.approx(6.07, rel=1e-3)
+    assert wet_bulb_from_db_rh_fast(30, 100) == pytest.approx(30.0, rel=1e-3)
+    assert wet_bulb_from_db_rh_fast(29.2, 42) == pytest.approx(20.0, rel=1e-3)
+    assert wet_bulb_from_db_rh_fast(20, 0) == pytest.approx(6.08, rel=1e-3)
     assert wet_bulb_from_db_rh_fast(20, 50) == pytest.approx(13.88, rel=1e-3)
     assert wet_bulb_from_db_rh_fast(20, 100) == pytest.approx(20, rel=1e-3)
     assert wet_bulb_from_db_rh_fast(-20, 0) == pytest.approx(-21.69, rel=1e-3)
     assert wet_bulb_from_db_rh_fast(-20, 50) == pytest.approx(-20.84, rel=1e-3)
     assert wet_bulb_from_db_rh_fast(-20, 100) == pytest.approx(-20, rel=1e-3)
+
+
+def test_wet_bulb_from_db_rh_fast_saturated():
+    """Test that the wet bulb equals the dry bulb temperature at 100% humidity."""
+    for db_temp in range(-30, 51):
+        assert wet_bulb_from_db_rh_fast(db_temp, 100) == pytest.approx(db_temp, abs=0.05)
