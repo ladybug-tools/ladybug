@@ -53,7 +53,8 @@ class DateTime(datetime):
 
         This method is necessary for the pickle.loads() call to work.
         """
-        return (type(self), (self.month, self.day, self.hour, self.minute))
+        return (type(self), (self.month, self.day, self.hour, self.minute,
+                             self.leap_year))
 
     @classmethod
     def from_dict(cls, data):
