@@ -384,7 +384,7 @@ class Sunpath(object):
             # no sunrise/sunset on this day (eg. arctic circle in summer/winter)
             noon = 24 * noon
             is_daylight_saving = self.is_daylight_saving_hour(datetime)
-            noon = noon - 1 if is_daylight_saving else noon  # spring forward!
+            noon = noon + 1 if is_daylight_saving else noon  # spring forward!
             return {
                 'sunrise': None,
                 'noon': DateTime(datetime.month, datetime.day,

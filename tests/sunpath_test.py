@@ -206,6 +206,23 @@ def test_daylight_saving():
     assert sun4 == sun4ds
 
 
+def test_daylight_saving_noon_without_sunset():
+    """Test that solar noon is right on a day without sunset in daylight saving time."""
+    daylight_saving = AnalysisPeriod(st_month=3, st_day=26, st_hour=2,
+                                     end_month=10, end_day=29, end_hour=2)
+    sp = Sunpath(70, 25, 1, daylight_saving_period=daylight_saving)
+
+    srss_dict = sp.calculate_sunrise_sunset(6, 21)
+    assert srss_dict['sunrise'] is None
+    assert srss_dict['sunset'] is None
+    assert srss_dict['noon'] == DateTime(6, 21, 12, 22)
+
+    # the sun should be highest in the sky at noon
+    noon_sun = sp.calculate_sun_from_date_time(srss_dict['noon'])
+    for hour in range(24):
+        assert sp.calculate_sun(6, 21, hour).altitude < noon_sun.altitude
+
+
 def test_leap_year():
     """Test the use of the sunpath with leap years."""
     nyc = Location('New_York', country='USA', latitude=40.72, longitude=-74.02,
