@@ -429,3 +429,15 @@ def test_filter_by_sun_up():
     assert not wea.is_continuous
     assert len(wea) == 4427
     assert wea.datetimes[0].hour == 7
+
+
+def test_write_and_read_leap_year(tmp_path):
+    """Test that a wea file of a leap year is read as it was written."""
+    location = Location('Denver', '-', 'USA', 39.76, -104.86, -7.0, 1650)
+    wea = Wea.from_annual_values(
+        location, [1] * 8784 * 3, [1] * 8784 * 3, 3, is_leap_year=True)
+    wea = wea.filter_by_analysis_period(
+        AnalysisPeriod(2, 29, 8, 2, 29, 17, timestep=3, is_leap_year=True))
+    wea_file = wea.write(str(tmp_path / 'leap_year.wea'))
+
+    assert Wea.from_file(wea_file, 3, is_leap_year=True).datetimes == wea.datetimes
