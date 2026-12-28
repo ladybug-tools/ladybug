@@ -1,9 +1,22 @@
 # coding=utf-8
-from ladybug.skymodel import estimate_illuminance_from_irradiance, \
-    dirint, disc, _get_dirint_coeffs
+from ladybug.skymodel import ashrae_revised_clear_sky, \
+    estimate_illuminance_from_irradiance, dirint, disc, _get_dirint_coeffs
 
 import pytest
 import math
+
+
+def test_ashrae_revised_clear_sky_2017():
+    """Test the 2017 version of the ASHRAE revised clear sky (Tau) model."""
+    dir_norm, dif_horiz = ashrae_revised_clear_sky(
+        [30, 11], 0.4, 2.3, use_2017_model=True)
+    # ab = 1.454 - 0.406 * tb - 0.268 * td + 0.021 * tb * td = 0.69452
+    # ad = 0.507 + 0.205 * tb - 0.080 * td - 0.190 * tb * td = 0.23020
+    # relative air mass (Kasten and Young 1989) is 1.99429 and 5.11055
+    assert dir_norm[0] == pytest.approx(741.615, rel=1e-3)
+    assert dir_norm[1] == pytest.approx(408.680, rel=1e-3)
+    assert dif_horiz[0] == pytest.approx(95.465, rel=1e-3)
+    assert dif_horiz[1] == pytest.approx(49.732, rel=1e-3)
 
 
 def test_estimate_illuminance_from_irradiance():
