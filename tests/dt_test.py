@@ -211,3 +211,7 @@ def test_pickle_and_unpickle():
     assert pickle.loads(serialized_dt1) == dt1
     assert pickle.loads(serialized_dt2) == dt2
     assert pickle.loads(serialized_dt3) == dt3
+
+    # a leap year must be kept, else 29 Feb cannot be restored
+    dt4 = DateTime(2, 29, 12, leap_year=True)
+    assert pickle.loads(pickle.dumps(dt4)) == dt4
