@@ -104,7 +104,7 @@ def ashrae_revised_clear_sky(altitudes, tb, td, use_2017_model=False):
     dif_horiz_rad = []
 
     if use_2017_model:
-        ab = 1.454 - (0.406 * tb) - (0.268 * td) - (0.021 * tb * td)
+        ab = 1.454 - (0.406 * tb) - (0.268 * td) + (0.021 * tb * td)
         ad = 0.507 + (0.205 * tb) - (0.080 * td) - (0.190 * tb * td)
     else:
         ab = 1.219 - (0.043 * tb) - (0.151 * td) - (0.204 * tb * td)
