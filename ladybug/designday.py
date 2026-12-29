@@ -36,7 +36,8 @@ class DesignDay(object):
         dry_bulb_condition: Ladybug DryBulbCondition object.
         humidity_condition: Ladybug HumidityCondition object.
         wind_condition: Ladybug WindCondition object.
-        sky_condition: Ladybug SkyCondition object (either ASHRAEClearSky or ASHRAETau).
+        sky_condition: Ladybug SkyCondition object (either ASHRAEClearSky, ASHRAETau
+            or ScheduledSky).
 
     Properties:
         * name
@@ -138,7 +139,7 @@ class DesignDay(object):
             "dry_bulb_condition": {},  # ladybug DryBulbCondition dictionary
             "humidity_condition": {},  # ladybug HumidityCondition dictionary
             "wind_condition": {},  # ladybug WindCondition dictionary
-            "sky_condition": {}  # ladybug ASHRAEClearSky or ASHRAETau dictionary
+            "sky_condition": {}  # ladybug ASHRAEClearSky, ASHRAETau or ScheduledSky
             }
         """
         required_keys = ('name', 'day_type', 'dry_bulb_condition',
@@ -163,6 +164,11 @@ class DesignDay(object):
 
         Args:
             idf_string: A full IDF string representing a SizingPeriod:DesignDay.
+                If the solar model is Schedule, the Schedule:Compact objects of the
+                beam and diffuse schedules can follow the design day in the string
+                and they will be stored in a ScheduledSky. Without them (or with
+                other types of schedules), only the schedule names are kept and
+                the design day is written with an ASHRAEClearSky in to_idf.
             location: A Ladybug Location object, used to interpret the sky condition
                 over the course of the design day.
         """
@@ -170,9 +176,8 @@ class DesignDay(object):
         idf_string = idf_string.strip()
         assert idf_string.startswith('SizingPeriod:DesignDay'), 'Expected SizingPeriod' \
             ':DesignDay but received a different object: {}'.format(idf_string)
-        idf_string = idf_string.replace(';', ',')
-        idf_string = re.sub(r'!.*\n', '', idf_string)
-        ep_fields = [e_str.strip() for e_str in idf_string.split(',')]
+        clean_string = re.sub(r'!.*', '', idf_string)
+        ep_fields = [e_str.strip() for e_str in clean_string.split(';')[0].split(',')]
 
         # extract primary properties
         name = ep_fields[1]
@@ -211,11 +216,20 @@ class DesignDay(object):
                 t_b = float(ep_fields[24]) if len(ep_fields) > 24 else 0
                 t_d = float(ep_fields[25]) if len(ep_fields) > 25 else 0
                 sky_condition = ASHRAETau(date_obj, t_b, t_d, use_2017, dl_save)
+            elif sky_model == 'Schedule':
+                beam = ep_fields[22] if len(ep_fields) > 22 else ''
+                diffuse = ep_fields[23] if len(ep_fields) > 23 else ''
+                schedules = {}
+                for sch in ScheduledSky.extract_compact_schedules(idf_string):
+                    schedules.setdefault(ScheduledSky.schedule_name(sch).lower(), sch)
+                try:
+                    sky_condition = ScheduledSky(
+                        date_obj, schedules[beam.lower()], schedules[diffuse.lower()],
+                        dl_save)
+                except KeyError:  # not a Schedule:Compact; only keep the names
+                    sky_condition = _SkyCondition(date_obj, dl_save, beam, diffuse)
             else:
                 sky_condition = _SkyCondition(date_obj, dl_save)
-            if sky_model == 'Schedule':
-                sky_condition.beam_schedule = ep_fields[22]
-                sky_condition.diffuse_schedule = ep_fields[23]
         else:  # default of no sky condition
             sky_condition = ASHRAEClearSky(date_obj, 0, dl_save)
 
@@ -404,8 +418,8 @@ class DesignDay(object):
 
     @sky_condition.setter
     def sky_condition(self, data):
-        assert isinstance(data, _SkyCondition), 'Expected ASHRAEClearSky or' \
-            ' ASHRAETau type. Got {}'.format(type(data))
+        assert isinstance(data, _SkyCondition), 'Expected ASHRAEClearSky,' \
+            ' ASHRAETau or ScheduledSky type. Got {}'.format(type(data))
         self._sky_condition = data
 
     @property
@@ -510,8 +524,15 @@ class DesignDay(object):
         return self._get_daily_data_collections(
             energyflux.HorizontalInfraredRadiationIntensity(), 'W/m2', horiz_ir)
 
-    def to_idf(self):
-        """Get this object as an EnergyPlus IDF SizingPeriod:DesignDay string."""
+    def to_idf(self, include_schedules=True):
+        """Get this object as an EnergyPlus IDF SizingPeriod:DesignDay string.
+
+        Args:
+            include_schedules: Boolean to note whether the Schedule:Compact objects
+                of a ScheduledSky should be written after the design day. Set to
+                False to write them separately, for example when several design
+                days use the same schedules. (Default: True).
+        """
         # Put together the values in the order that they exist in the ddy file
         ep_vals = [self.name,
                    self.sky_condition.date.month,
@@ -544,6 +565,8 @@ class DesignDay(object):
             ep_vals[12] = self.humidity_condition.humidity_value
 
         # assign sky condition values based on the solar model
+        if isinstance(self.sky_condition, ScheduledSky):
+            ep_vals[20] = 'Schedule'
         if isinstance(self.sky_condition, ASHRAEClearSky):
             ep_vals[25] = self.sky_condition.clearness
         if isinstance(self.sky_condition, ASHRAETau):
@@ -559,6 +582,11 @@ class DesignDay(object):
         commented_str[-1] = commented_str[-1].replace(',', ';')
         commented_str.insert(0, 'SizingPeriod:DesignDay,\n')
         commented_str.append('\n')
+
+        # add the schedules that the solar model refers to
+        if include_schedules and isinstance(self.sky_condition, ScheduledSky):
+            for sch in self.sky_condition.schedule_idfs:
+                commented_str.append(sch + '\n\n')
 
         return ''.join(commented_str)
 
@@ -1132,6 +1160,8 @@ class _SkyCondition(object):
             return ASHRAEClearSky.from_dict(data)
         if data['type'] == 'ASHRAETau':
             return ASHRAETau.from_dict(data)
+        if data['type'] == 'ScheduledSky':
+            return ScheduledSky.from_dict(data)
 
         # check required keys
         assert 'date' in data, 'Required key "date" is missing!'
@@ -1507,3 +1537,161 @@ class ASHRAETau(_SkyCondition):
     def __repr__(self):
         """sky condition representation."""
         return 'ASHRAETau [{}]'.format(self._date)
+
+
+class ScheduledSky(_SkyCondition):
+    """An object representing a sky with solar irradiance from EnergyPlus schedules.
+
+    The schedules are stored as complete Schedule:Compact IDF strings. Other types
+    of EnergyPlus schedules are not supported.
+
+    Args:
+        date: Ladybug Date object for the day of the year on which the design
+            day occurs.
+        beam_schedule_idf: Text for the Schedule:Compact with the direct normal
+            irradiance in W/m2.
+        diffuse_schedule_idf: Text for the Schedule:Compact with the diffuse
+            horizontal irradiance in W/m2.
+        daylight_savings: Boolean to indicate whether daylight savings
+            time is active. Default: False.
+
+    Properties:
+        * date
+        * beam_schedule_idf
+        * diffuse_schedule_idf
+        * daylight_savings
+        * beam_schedule
+        * diffuse_schedule
+        * schedule_idfs
+    """
+    __slots__ = ('_beam_schedule_idf', '_diffuse_schedule_idf')
+
+    # a whole Schedule:Compact, including any ; in comments and the last comment
+    _COMPACT = r'Schedule:Compact\s*,(?:[^;!]|![^\n]*(?:\n|\Z))*;(?:[ \t]*![^\n]*)?'
+    # the first alternative skips the comments, including commented out schedules
+    _COMPACT_PATTERN = re.compile(r'![^\n]*|(' + _COMPACT + ')', re.IGNORECASE)
+
+    def __init__(self, date, beam_schedule_idf, diffuse_schedule_idf,
+                 daylight_savings=False):
+        # the base class is not initialized since the names come from the schedules
+        self.date = date
+        self.daylight_savings = daylight_savings
+        self.beam_schedule_idf = beam_schedule_idf
+        self.diffuse_schedule_idf = diffuse_schedule_idf
+
+    @classmethod
+    def from_dict(cls, data):
+        """Create a ScheduledSky condition from a dictionary.
+
+        Args:
+            data: A python dictionary in the following format.
+
+        .. code-block:: python
+
+            {
+            "type": "ScheduledSky"
+            "date": [7, 21],
+            "beam_schedule_idf": "",  # Schedule:Compact string
+            "diffuse_schedule_idf": "",  # Schedule:Compact string
+            "daylight_savings": False  # bool
+            }
+        """
+        # check required and optional keys
+        required_keys = ('type', 'date', 'beam_schedule_idf', 'diffuse_schedule_idf')
+        for key in required_keys:
+            assert key in data, 'Required key "{}" is missing!'.format(key)
+
+        # assign defaults for optional keys
+        dl_save = data['daylight_savings'] if 'daylight_savings' \
+            in data else False
+
+        return cls(Date.from_array(data['date']), data['beam_schedule_idf'],
+                   data['diffuse_schedule_idf'], dl_save)
+
+    @property
+    def beam_schedule_idf(self):
+        """Get or set the Schedule:Compact string for the direct normal irradiance."""
+        return self._beam_schedule_idf
+
+    @beam_schedule_idf.setter
+    def beam_schedule_idf(self, data):
+        self._beam_schedule_idf = self._check_schedule(data, 'beam_schedule_idf')
+
+    @property
+    def diffuse_schedule_idf(self):
+        """Get or set the Schedule:Compact string for the diffuse irradiance."""
+        return self._diffuse_schedule_idf
+
+    @diffuse_schedule_idf.setter
+    def diffuse_schedule_idf(self, data):
+        self._diffuse_schedule_idf = self._check_schedule(data, 'diffuse_schedule_idf')
+
+    @property
+    def beam_schedule(self):
+        """Get the name of the schedule for the direct normal irradiance."""
+        return self.schedule_name(self._beam_schedule_idf)
+
+    @property
+    def diffuse_schedule(self):
+        """Get the name of the schedule for the diffuse horizontal irradiance."""
+        return self.schedule_name(self._diffuse_schedule_idf)
+
+    @property
+    def schedule_idfs(self):
+        """Get a tuple of the different Schedule:Compact strings used by this sky."""
+        if self._beam_schedule_idf == self._diffuse_schedule_idf:
+            return (self._beam_schedule_idf,)
+        return (self._beam_schedule_idf, self._diffuse_schedule_idf)
+
+    @staticmethod
+    def extract_compact_schedules(idf_string):
+        """Get a list of all the Schedule:Compact strings in an IDF string."""
+        idf_string = idf_string.replace('\r\n', '\n')
+        return [sch.rstrip() for sch in
+                ScheduledSky._COMPACT_PATTERN.findall(idf_string) if sch]
+
+    @staticmethod
+    def schedule_name(schedule_idf):
+        """Get the name of the schedule in a Schedule:Compact string."""
+        fields = re.sub(r'!.*', '', schedule_idf).split(';')[0].split(',')
+        return fields[1].strip()
+
+    @staticmethod
+    def _check_schedule(data, name):
+        """Check that a value is the string of one Schedule:Compact."""
+        schedules = ScheduledSky.extract_compact_schedules(data)
+        assert len(schedules) == 1, '{} must be the IDF string of one ' \
+            'Schedule:Compact. Got {}'.format(name, data)
+        return schedules[0]
+
+    def to_dict(self):
+        """Convert the ScheduledSky to a dictionary."""
+        return {
+            'type': 'ScheduledSky',
+            'date': self.date.to_array(),
+            'beam_schedule_idf': self.beam_schedule_idf,
+            'diffuse_schedule_idf': self.diffuse_schedule_idf,
+            'daylight_savings': self.daylight_savings
+        }
+
+    def __copy__(self):
+        return ScheduledSky(self._date, self._beam_schedule_idf,
+                            self._diffuse_schedule_idf, self._daylight_savings)
+
+    def __key(self):
+        """A tuple based on the object properties, useful for hashing."""
+        return (hash(self._date), self._beam_schedule_idf,
+                self._diffuse_schedule_idf, self._daylight_savings)
+
+    def __hash__(self):
+        return hash(self.__key())
+
+    def __eq__(self, other):
+        return isinstance(other, ScheduledSky) and self.__key() == other.__key()
+
+    def __ne__(self, other):
+        return not self.__eq__(other)
+
+    def __repr__(self):
+        """sky condition representation."""
+        return 'ScheduledSky [{}]'.format(self._date)

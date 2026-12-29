@@ -1,0 +1,210 @@
+! Design days with solar irradiance from schedules
+
+ Site:Location,
+  Chicago Ohare Intl Ap_IL_USA Design_Conditions,     !- Location Name
+      41.98,     !- Latitude {N+ S-}
+     -87.92,     !- Longitude {W- E+}
+      -6.00,     !- Time Zone Relative to GMT {GMT+/-}
+     201.00;     !- Elevation {m}
+
+SizingPeriod:DesignDay,
+  Chicago Cooling Schedule July,           !- Name
+  7,                                       !- Month
+  21,                                      !- Day of Month
+  SummerDesignDay,                         !- Day Type
+  33.3,                                    !- Maximum Dry-Bulb Temperature {C}
+  10.5,                                    !- Daily Dry-Bulb Temperature Range {deltaC}
+  DefaultMultipliers,                      !- Dry-Bulb Temperature Range Modifier Type
+  ,                                        !- Dry-Bulb Temperature Range Modifier Day Schedule Name
+  Wetbulb,                                 !- Humidity Condition Type
+  23.7,                                    !- Wetbulb or DewPoint at Maximum Dry-Bulb {C}
+  ,                                        !- Humidity Condition Day Schedule Name
+  ,                                        !- Humidity Ratio at Maximum Dry-Bulb {kgWater/kgDryAir}
+  ,                                        !- Enthalpy at Maximum Dry-Bulb {J/kg}
+  ,                                        !- Daily Wet-Bulb Temperature Range {deltaC}
+  98934,                                   !- Barometric Pressure {Pa}
+  5.2,                                     !- Wind Speed {m/s}
+  230,                                     !- Wind Direction {deg}
+  No,                                      !- Rain Indicator
+  No,                                      !- Snow Indicator
+  No,                                      !- Daylight Saving Time Indicator
+  Schedule,                                !- Solar Model Indicator
+  Beam Irradiance,                         !- Beam Solar Day Schedule Name
+  Diffuse Irradiance;                      !- Diffuse Solar Day Schedule Name
+
+SizingPeriod:DesignDay,
+  Chicago Cooling Schedule August,         !- Name
+  8,                                       !- Month
+  21,                                      !- Day of Month
+  SummerDesignDay,                         !- Day Type
+  32.1,                                    !- Maximum Dry-Bulb Temperature {C}
+  10.5,                                    !- Daily Dry-Bulb Temperature Range {deltaC}
+  DefaultMultipliers,                      !- Dry-Bulb Temperature Range Modifier Type
+  ,                                        !- Dry-Bulb Temperature Range Modifier Day Schedule Name
+  Wetbulb,                                 !- Humidity Condition Type
+  23.1,                                    !- Wetbulb or DewPoint at Maximum Dry-Bulb {C}
+  ,                                        !- Humidity Condition Day Schedule Name
+  ,                                        !- Humidity Ratio at Maximum Dry-Bulb {kgWater/kgDryAir}
+  ,                                        !- Enthalpy at Maximum Dry-Bulb {J/kg}
+  ,                                        !- Daily Wet-Bulb Temperature Range {deltaC}
+  98934,                                   !- Barometric Pressure {Pa}
+  5.2,                                     !- Wind Speed {m/s}
+  230,                                     !- Wind Direction {deg}
+  No,                                      !- Rain Indicator
+  No,                                      !- Snow Indicator
+  No,                                      !- Daylight Saving Time Indicator
+  Schedule,                                !- Solar Model Indicator
+  BEAM IRRADIANCE,                         !- Beam Solar Day Schedule Name
+  diffuse irradiance;                      !- Diffuse Solar Day Schedule Name
+
+SizingPeriod:DesignDay,
+  Chicago Cooling Interval Schedule,       !- Name
+  7,                                       !- Month
+  21,                                      !- Day of Month
+  SummerDesignDay,                         !- Day Type
+  33.3,                                    !- Maximum Dry-Bulb Temperature {C}
+  10.5,                                    !- Daily Dry-Bulb Temperature Range {deltaC}
+  DefaultMultipliers,                      !- Dry-Bulb Temperature Range Modifier Type
+  ,                                        !- Dry-Bulb Temperature Range Modifier Day Schedule Name
+  Wetbulb,                                 !- Humidity Condition Type
+  23.7,                                    !- Wetbulb or DewPoint at Maximum Dry-Bulb {C}
+  ,                                        !- Humidity Condition Day Schedule Name
+  ,                                        !- Humidity Ratio at Maximum Dry-Bulb {kgWater/kgDryAir}
+  ,                                        !- Enthalpy at Maximum Dry-Bulb {J/kg}
+  ,                                        !- Daily Wet-Bulb Temperature Range {deltaC}
+  98934,                                   !- Barometric Pressure {Pa}
+  5.2,                                     !- Wind Speed {m/s}
+  230,                                     !- Wind Direction {deg}
+  No,                                      !- Rain Indicator
+  No,                                      !- Snow Indicator
+  No,                                      !- Daylight Saving Time Indicator
+  Schedule,                                !- Solar Model Indicator
+  Interval Beam,                           !- Beam Solar Day Schedule Name
+  Diffuse Irradiance;                      !- Diffuse Solar Day Schedule Name
+
+! Schedule:Compact,
+!   Beam Irradiance,  !- Name
+!   ,  !- Schedule Type Limits Name
+!   Through: 12/31,  !- Field 1; whole year
+!   For: AllDays,  !- Field 2
+!   Until: 1:00, 1,
+!   Until: 2:00, 1,
+!   Until: 3:00, 1,
+!   Until: 4:00, 1,
+!   Until: 5:00, 1,
+!   Until: 6:00, 1,
+!   Until: 7:00, 1,
+!   Until: 8:00, 1,
+!   Until: 9:00, 1,
+!   Until: 10:00, 1,
+!   Until: 11:00, 1,
+!   Until: 12:00, 1,
+!   Until: 13:00, 1,
+!   Until: 14:00, 1,
+!   Until: 15:00, 1,
+!   Until: 16:00, 1,
+!   Until: 17:00, 1,
+!   Until: 18:00, 1,
+!   Until: 19:00, 1,
+!   Until: 20:00, 1,
+!   Until: 21:00, 1,
+!   Until: 22:00, 1,
+!   Until: 23:00, 1,
+!   Until: 24:00, 1;  !- W/m2; hour ending 24:00
+
+Schedule:Compact,
+  Beam Irradiance,  !- Name
+  ,  !- Schedule Type Limits Name
+  Through: 12/31,  !- Field 1; whole year
+  For: AllDays,  !- Field 2
+  Until: 1:00, 0,
+  Until: 2:00, 0,
+  Until: 3:00, 0,
+  Until: 4:00, 0,
+  Until: 5:00, 0,
+  Until: 6:00, 120,
+  Until: 7:00, 310,
+  Until: 8:00, 470,
+  Until: 9:00, 580,
+  Until: 10:00, 650,
+  Until: 11:00, 690,
+  Until: 12:00, 710,
+  Until: 13:00, 705,
+  Until: 14:00, 680,
+  Until: 15:00, 630,
+  Until: 16:00, 550,
+  Until: 17:00, 430,
+  Until: 18:00, 260,
+  Until: 19:00, 80,
+  Until: 20:00, 0,
+  Until: 21:00, 0,
+  Until: 22:00, 0,
+  Until: 23:00, 0,
+  Until: 24:00, 0;  !- W/m2; hour ending 24:00
+
+Schedule:Compact,
+  Diffuse Irradiance,  !- Name
+  ,  !- Schedule Type Limits Name
+  Through: 12/31,  !- Field 1; whole year
+  For: AllDays,  !- Field 2
+  Until: 1:00, 0,
+  Until: 2:00, 0,
+  Until: 3:00, 0,
+  Until: 4:00, 0,
+  Until: 5:00, 0,
+  Until: 6:00, 25,
+  Until: 7:00, 55,
+  Until: 8:00, 80,
+  Until: 9:00, 100,
+  Until: 10:00, 115,
+  Until: 11:00, 125,
+  Until: 12:00, 130,
+  Until: 13:00, 128,
+  Until: 14:00, 122,
+  Until: 15:00, 110,
+  Until: 16:00, 95,
+  Until: 17:00, 70,
+  Until: 18:00, 45,
+  Until: 19:00, 15,
+  Until: 20:00, 0,
+  Until: 21:00, 0,
+  Until: 22:00, 0,
+  Until: 23:00, 0,
+  Until: 24:00, 0;  !- W/m2; hour ending 24:00
+
+Schedule:Compact,
+  Unused Schedule,  !- Name
+  ,  !- Schedule Type Limits Name
+  Through: 12/31,  !- Field 1; whole year
+  For: AllDays,  !- Field 2
+  Until: 1:00, 1,
+  Until: 2:00, 1,
+  Until: 3:00, 1,
+  Until: 4:00, 1,
+  Until: 5:00, 1,
+  Until: 6:00, 1,
+  Until: 7:00, 1,
+  Until: 8:00, 1,
+  Until: 9:00, 1,
+  Until: 10:00, 1,
+  Until: 11:00, 1,
+  Until: 12:00, 1,
+  Until: 13:00, 1,
+  Until: 14:00, 1,
+  Until: 15:00, 1,
+  Until: 16:00, 1,
+  Until: 17:00, 1,
+  Until: 18:00, 1,
+  Until: 19:00, 1,
+  Until: 20:00, 1,
+  Until: 21:00, 1,
+  Until: 22:00, 1,
+  Until: 23:00, 1,
+  Until: 24:00, 1;  !- W/m2; hour ending 24:00
+
+Schedule:Day:Interval,
+  Interval Beam,  !- Name
+  ,  !- Schedule Type Limits Name
+  No,  !- Interpolate to Timestep
+  24:00,  !- Time 1
+  500;  !- Value 1

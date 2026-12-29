@@ -2,7 +2,7 @@
 from __future__ import division
 
 from .location import Location
-from .designday import DesignDay
+from .designday import DesignDay, ScheduledSky
 from .futil import write_to_file
 
 import os
@@ -93,10 +93,12 @@ class DDY(object):
 
             # build design day and location objects
             location = Location.from_idf(loc_matches[0][0])
+            schedules = '\n'.join(ScheduledSky.extract_compact_schedules(ddytxt))
             ddays = []
             for match in dday_matches:
                 try:
-                    ddays.append(DesignDay.from_idf(match[0], location))
+                    dday_idf = match[0] + '\n' + schedules
+                    ddays.append(DesignDay.from_idf(dday_idf, location))
                 except Exception:
                     pass  # probably a design day that has been commented out
         finally:
@@ -183,8 +185,15 @@ class DDY(object):
     def to_file_string(self):
         """Get a text string for the entirety of the DDY file contents."""
         data = self.location.to_idf() + '\n\n'
+        schedules = []  # design days can share schedules, which are written once
         for d_day in self.design_days:
-            data = data + d_day.to_idf() + '\n\n'
+            data = data + d_day.to_idf(include_schedules=False) + '\n\n'
+            if isinstance(d_day.sky_condition, ScheduledSky):
+                for sch in d_day.sky_condition.schedule_idfs:
+                    if sch not in schedules:
+                        schedules.append(sch)
+        for sch in schedules:
+            data = data + sch + '\n\n'
         return data
 
     def write(self, file_path):
