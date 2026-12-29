@@ -1,6 +1,7 @@
 # coding=utf-8
 from ladybug.skymodel import ashrae_revised_clear_sky, \
-    estimate_illuminance_from_irradiance, dirint, disc, _get_dirint_coeffs
+    estimate_illuminance_from_irradiance, dirint, disc, _get_dirint_coeffs, \
+    get_relative_airmass
 
 import pytest
 import math
@@ -17,6 +18,13 @@ def test_ashrae_revised_clear_sky_2017():
     assert dir_norm[1] == pytest.approx(408.680, rel=1e-3)
     assert dif_horiz[0] == pytest.approx(95.465, rel=1e-3)
     assert dif_horiz[1] == pytest.approx(49.732, rel=1e-3)
+
+
+def test_get_relative_airmass_simple():
+    """Test that the simple air mass model uses the altitude in degrees."""
+    # secant of the zenith angle: 1 / sin(30 deg) = 2 and 1 / sin(90 deg) = 1
+    assert get_relative_airmass(30, model='simple') == pytest.approx(2.0)
+    assert get_relative_airmass(90, model='simple') == pytest.approx(1.0)
 
 
 def test_estimate_illuminance_from_irradiance():
