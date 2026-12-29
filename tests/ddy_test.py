@@ -1,11 +1,13 @@
 # coding=utf-8
+import pytest
 from pytest import approx
+import json
 import os
 from ladybug.location import Location
 from ladybug.dt import Date
 from ladybug.analysisperiod import AnalysisPeriod
 from ladybug.datacollection import HourlyContinuousCollection
-from ladybug.designday import DesignDay
+from ladybug.designday import DesignDay, ScheduledSky
 from ladybug.ddy import DDY
 
 
@@ -215,3 +217,80 @@ def test_design_day_hourly_data():
     # sky cover values
     hi_data_collect = des_day.hourly_horizontal_infrared
     assert isinstance(hi_data_collect, HourlyContinuousCollection)
+
+
+def test_scheduled_sky_from_ddy_file():
+    """Test that the Schedule:Compact of the solar irradiance are read from a DDY."""
+    ddy = DDY.from_ddy_file('./tests/assets/ddy/chicago_scheduled_sky.ddy')
+    july, august, interval = ddy.design_days
+
+    for des_day in (july, august):  # schedule names are not case sensitive
+        sky = des_day.sky_condition
+        assert isinstance(sky, ScheduledSky)
+        assert sky.beam_schedule == 'Beam Irradiance'
+        assert sky.diffuse_schedule == 'Diffuse Irradiance'
+        assert sky.beam_schedule_idf.startswith('Schedule:Compact,')
+        assert 'Until: 12:00, 710,' in sky.beam_schedule_idf
+        assert 'Until: 12:00, 130,' in sky.diffuse_schedule_idf
+        assert sky.beam_schedule_idf.endswith('hour ending 24:00')
+
+    # schedules that are not compact fall back on the ASHRAEClearSky
+    assert not isinstance(interval.sky_condition, ScheduledSky)
+    assert interval.sky_condition.beam_schedule == 'Interval Beam'
+    idf = interval.to_idf()
+    assert 'ASHRAEClearSky' in idf
+    assert 'Interval Beam' in idf
+    assert 'Schedule:' not in idf
+
+
+def test_scheduled_sky_to_idf():
+    """Test that a design day with a ScheduledSky is written with its schedules."""
+    ddy = DDY.from_ddy_file('./tests/assets/ddy/chicago_scheduled_sky.ddy')
+    des_day = ddy.design_days[0]
+
+    idf = des_day.to_idf()
+    solar_fields = [f.split(',')[0].strip() for f in idf.split('\n')[21:24]]
+    assert solar_fields == ['Schedule', 'Beam Irradiance', 'Diffuse Irradiance']
+    assert idf.count('Schedule:Compact,') == 2
+    assert des_day.sky_condition.beam_schedule_idf in idf
+    assert des_day.sky_condition.diffuse_schedule_idf in idf
+    assert DesignDay.from_idf(idf, des_day.location) == des_day
+    assert 'Schedule:Compact' not in des_day.to_idf(include_schedules=False)
+
+    # a schedule that is used for both values is only written once
+    beam = des_day.sky_condition.beam_schedule_idf
+    des_day.sky_condition = ScheduledSky(Date(7, 21), beam, beam)
+    assert des_day.to_idf().count('Schedule:Compact,') == 1
+
+
+def test_scheduled_sky_ddy_round_trip():
+    """Test that shared schedules are written once to a DDY and can be read back."""
+    ddy = DDY.from_ddy_file('./tests/assets/ddy/chicago_scheduled_sky.ddy')
+    assert ddy.to_file_string().count('Schedule:Compact,') == 2
+
+    file_path = './tests/assets/ddy/chicago_scheduled_sky_test.ddy'
+    ddy.save(file_path)
+    try:
+        assert DDY.from_ddy_file(file_path).design_days[:2] == ddy.design_days[:2]
+    finally:
+        os.remove(file_path)
+
+
+def test_scheduled_sky_methods():
+    """Test the dictionary, copy and checks of ScheduledSky."""
+    ddy = DDY.from_ddy_file('./tests/assets/ddy/chicago_scheduled_sky.ddy')
+    des_day = ddy.design_days[0]
+    sky = des_day.sky_condition
+
+    assert DesignDay.from_dict(json.loads(json.dumps(des_day.to_dict()))) == des_day
+    new_sky = sky.duplicate()
+    assert isinstance(new_sky, ScheduledSky)
+    assert new_sky == sky
+    assert hash(new_sky) == hash(sky)
+    new_sky.beam_schedule_idf = sky.diffuse_schedule_idf
+    assert new_sky.beam_schedule == 'Diffuse Irradiance'
+    assert new_sky != sky
+
+    for wrong_idf in ('Beam Irradiance', 'Schedule:Constant,Beam,,500;'):
+        with pytest.raises(AssertionError):
+            ScheduledSky(Date(7, 21), wrong_idf, sky.diffuse_schedule_idf)
