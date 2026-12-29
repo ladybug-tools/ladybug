@@ -954,7 +954,7 @@ def get_relative_airmass(altitude, model='kastenyoung1989'):
         elif 'kasten1966' == model:
             am = 1.0 / (math.sin(alt_rad) + 0.15 * ((3.885 + altitude) ** - 1.253))
         elif 'simple' == model:
-            am = 1.0 / math.sin(altitude)
+            am = 1.0 / math.sin(alt_rad)
         elif 'pickering2002' == model:
             am = (1.0 / (math.sin(math.radians(altitude +
                   244.0 / (165 + 47.0 * altitude ** 1.1)))))
