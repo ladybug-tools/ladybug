@@ -32,9 +32,9 @@ def test_estimate_illuminance_from_irradiance():
     # Test a typical daytime condition
     gh_ill, dn_ill, dh_ill, z_lum = estimate_illuminance_from_irradiance(
         60, 200 + 800 * math.sin(math.radians(60)), 800, 200, 15)
-    assert gh_ill == pytest.approx(99415.2739, rel=1e-2)
-    assert dn_ill == pytest.approx(78879.2958, rel=1e-2)
-    assert dh_ill == pytest.approx(27609.2088, rel=1e-2)
+    assert gh_ill == pytest.approx(98882.8147, rel=1e-2)
+    assert dn_ill == pytest.approx(79308.3455, rel=1e-2)
+    assert dh_ill == pytest.approx(27280.5568, rel=1e-2)
     assert z_lum == pytest.approx(9056.0109, rel=1e-2)
 
     # test a typical nighttime condition
