@@ -293,7 +293,7 @@ def estimate_illuminance_from_irradiance(
     kai = 1.041
     eps = ((dhi + dni) / dhi + kai * zenith ** 3) / (1 + kai * zenith ** 3)
     delta = dhi * rel_airmass / 1360
-    w = math.exp(0.08 * dew_point - 0.075)
+    w = math.exp(0.07 * dew_point - 0.075)
 
     # Perez Table 1: Discrete Sky Clearness Categories
     if eps >= 1 and eps < 1.065:
