@@ -19,7 +19,7 @@ def _hourly_temperatures(temperature, unit='C', analysis_period=None):
     (35, '1A'),
     (20, '2A'),
     (17, '3A'),
-    (12, '4A'),
+    (12, '4C'),
     (5, '6A'),
     (-1, '7'),
     (-5, '8')
@@ -54,6 +54,29 @@ def test_ashrae_climate_zone_converts_units_before_classification():
 
 def test_ashrae_climate_zone_classifies_zone_3c():
     assert ashrae_climate_zone(_hourly_temperatures(15)) == '3C'
+
+
+@pytest.mark.parametrize(('monthly_temperatures', 'expected_zone'), [
+    ([5.5, 6.5, 8.5, 10.5, 13.5, 16.5, 19.5, 19.5, 16.5, 12, 8, 5], '4C'),
+    ([1, 3, 8, 14, 19, 24, 26, 25, 21, 14, 8, 2], '4A')
+])
+def test_ashrae_climate_zone_zone_4_subzones(monthly_temperatures, expected_zone):
+    values = []
+    for month, temperature in enumerate(monthly_temperatures, 1):
+        days = AnalysisPeriod.NUMOFDAYSEACHMONTH[month - 1]
+        values.extend([temperature] * (days * 24))
+
+    temperatures = HourlyContinuousCollection(
+        Header(Temperature(), 'C', AnalysisPeriod()), values)
+    assert ashrae_climate_zone(temperatures) == expected_zone
+    assert ashrae_climate_zone(temperatures.to_unit('F')) == expected_zone
+
+
+def test_ashrae_climate_zone_converts_units_before_subzone_checks():
+    assert ashrae_climate_zone(_hourly_temperatures(59, 'F')) == '3C'
+    temperatures = _hourly_temperatures(68, 'F')
+    assert ashrae_climate_zone(temperatures, annual_precipitation=500) == '2B'
+    assert ashrae_climate_zone(temperatures, annual_precipitation=800) == '2A'
 
 
 def test_ashrae_climate_zone_rejects_non_hourly_continuous_data():

@@ -54,8 +54,6 @@ def ashrae_climate_zone(dry_bulb_temperature, annual_precipitation=None):
         cz_number = '3'
     elif cooling_deg_days <= 2500 and heating_deg_days <= 2000:
         cz_number, potential_c = '3', True
-    elif cooling_deg_days <= 2500 and heating_deg_days <= 3000:
-        cz_number = '4'
     elif heating_deg_days <= 3000:
         cz_number, potential_c = '4', True
     elif heating_deg_days <= 4000:
@@ -71,12 +69,12 @@ def ashrae_climate_zone(dry_bulb_temperature, annual_precipitation=None):
     if no_letter:
         return cz_number
     if potential_c:
-        month_temps = dry_bulb_temperature.average_monthly()
+        month_temps = dbt.average_monthly()
         if -3 < month_temps.min < 18 and month_temps.max < 22:
             if len([mon for mon in month_temps if mon > 10]) >= 4:
                 return '{}C'.format(cz_number)
     if annual_precipitation is not None:
-        precipitation_limit = 20 * (dry_bulb_temperature.average + 7)
+        precipitation_limit = 20 * (dbt.average + 7)
         if annual_precipitation < precipitation_limit:
             return '{}B'.format(cz_number)
     return '{}A'.format(cz_number)
