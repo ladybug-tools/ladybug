@@ -1378,6 +1378,24 @@ def test_filter_collections_by_statement():
     assert isinstance(filt_coll[0], HourlyDiscontinuousCollection)
 
 
+def test_statement_with_data_type_abbreviations():
+    """Test human-readable labels for climate data filter statements."""
+    period = AnalysisPeriod(end_month=1, end_day=1)
+    temp = HourlyContinuousCollection(Header(Temperature(), 'C', period), [28] * 24)
+    rh = HourlyContinuousCollection(
+        Header(RelativeHumidity(), '%', period), [55] * 24)
+    speed = HourlyContinuousCollection(Header(Speed(), 'm/s', period), [2] * 24)
+    collections = [temp, rh, speed]
+    label = BaseCollection.statement_with_data_type_abbreviations
+    assert label(collections, 'a>25 and b<60') == 'T>25 and RH<60'
+    assert label(collections, 'not (A <= 25 or c > 5) and b in (50, 55)') == \
+        'not (T <= 25 or v > 5) and RH in (50, 55)'
+    assert label(collections, 'a%5 == 0 or a == 28') == 'T%5 == 0 or T == 28'
+    assert label([temp], 'a>25') == 'T>25'
+    with pytest.raises(ValueError):
+        label(collections, 'd > 25')
+
+
 def test_is_in_range_data_type():
     """Test the function to check whether values are in range for the data_type."""
     header1 = Header(Temperature(), 'C', AnalysisPeriod())

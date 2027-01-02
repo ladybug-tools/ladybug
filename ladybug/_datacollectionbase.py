@@ -13,6 +13,7 @@ except ImportError:
     from collections import Iterable  # python >= 3.8
 from string import ascii_lowercase
 import math
+import re
 
 try:
     from itertools import izip as zip  # python 2
@@ -569,6 +570,27 @@ class BaseCollection(object):
             raise AssertionError('No value meets the conditional statement.'
                                  '\n{}'.format(e))
         return collections
+
+    @staticmethod
+    def statement_with_data_type_abbreviations(data_collections, statement):
+        """Create a human-readable label for a data collection filter statement.
+
+        Args:
+            data_collections: A list of Data Collections corresponding to the
+                variables a, b, c, etc. in the statement, in that order.
+            statement: A conditional statement as a string (e.g. a>25 and b<60).
+
+        Returns:
+            A string with the variables replaced by their data type abbreviations
+            (e.g. T>25 and RH<60). The label is for display, not evaluation.
+        """
+        correct_var = BaseCollection._check_conditional_statement(
+            statement, len(data_collections))
+        abbreviations = dict(zip(correct_var, [
+            coll.header.data_type.abbreviation for coll in data_collections]))
+        return re.sub(
+            r'\b[a-z]\b', lambda match: abbreviations[match.group(0)],
+            statement.lower())
 
     @staticmethod
     def pattern_from_collections_and_statement(data_collections, statement):
